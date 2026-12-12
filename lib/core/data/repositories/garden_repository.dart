@@ -18,9 +18,9 @@ class Garden extends Equatable {
   List<Object?> get props => [userId, plants, entries];
 }
 
-/// Контракт доступу до рослин і журналу догляду. BLoC працюють лише з цим
-/// інтерфейсом, тож локальну реалізацію можна замінити на Cloud Firestore
-/// без змін у логіці стану та інтерфейсі.
+/// Контракт доступу до рослин і журналу догляду поточного користувача.
+/// BLoC працюють лише з цим інтерфейсом: у ЛР5 його реалізовувало локальне
+/// сховище, у ЛР6 – FirestoreGardenRepository, без змін у логіці стану.
 abstract interface class GardenRepository {
   /// Поточний знімок одразу після підписки та кожен наступний після змін.
   Stream<Garden> watch();
@@ -40,6 +40,9 @@ abstract interface class GardenRepository {
   Future<void> saveEntry(CareEntry entry);
 
   Future<void> deleteEntry(String entryId);
+
+  /// Початкове наповнення колекцій нового користувача (одним пакетом).
+  Future<void> seed(String userId, Garden garden);
 
   /// Унікальний ідентифікатор для нової рослини чи запису.
   String newId();

@@ -1,8 +1,11 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 
-/// Фото рослини: asset із застосунку, HTTPS-посилання або заглушка з листком.
+/// Фото рослини: asset із застосунку, файл у хмарному сховищі (HTTPS) або
+/// заглушка з листком. Мережеві фото кешуються на пристрої (cached_network_image),
+/// тож повторно не завантажуються й показуються без мережі.
 class PlantImage extends StatelessWidget {
   final String? source;
   final double? width;
@@ -30,8 +33,15 @@ class PlantImage extends StatelessWidget {
     final Widget image = src == null || src.isEmpty
         ? placeholder
         : src.startsWith('http')
-            ? Image.network(src, width: width, height: height, fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => placeholder)
+            ? CachedNetworkImage(
+                imageUrl: src,
+                width: width,
+                height: height,
+                fit: BoxFit.cover,
+                fadeInDuration: const Duration(milliseconds: 200),
+                placeholder: (_, _) => Container(width: width, height: height, color: AppColors.surfaceVariant),
+                errorWidget: (_, _, _) => placeholder,
+              )
             : Image.asset(src, width: width, height: height, fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => placeholder);
     return ClipRRect(borderRadius: borderRadius, child: image);

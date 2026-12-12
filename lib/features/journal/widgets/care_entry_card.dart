@@ -47,8 +47,10 @@ class CareEntryCard extends StatelessWidget {
                     ],
                     if (entry.photo != null) ...[
                       const SizedBox(height: 4),
-                      Text(DateFormatUa.time(entry.performedAt),
-                          style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                      Text(
+                        DateFormatUa.time(entry.performedAt),
+                        style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                      ),
                     ],
                   ],
                 ),
@@ -56,8 +58,10 @@ class CareEntryCard extends StatelessWidget {
               const SizedBox(width: 8),
               entry.photo != null
                   ? PlantImage(entry.photo, width: 64, height: 64, borderRadius: BorderRadius.circular(12))
-                  : Text(DateFormatUa.time(entry.performedAt),
-                      style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                  : Text(
+                      DateFormatUa.time(entry.performedAt),
+                      style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                    ),
             ],
           ),
         ),

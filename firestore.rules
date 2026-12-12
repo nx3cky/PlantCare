@@ -1,0 +1,76 @@
+rules_version = '2';
+
+// Plant Care: кожен користувач має доступ лише до власного профілю
+// users/{uid} та його підколекцій plants і care_entries.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Необов'язковий рядок: поле відсутнє, null або рядок до max символів.
+    function optString(data, key, max) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= max);
+    }
+
+    function optTimestamp(data, key) {
+      return !(key in data) || data[key] is timestamp;
+    }
+
+    function validProfile(d) {
+      return d.keys().hasOnly(['email', 'displayName', 'photoUrl', 'remindersEnabled', 'reminderTime', 'createdAt'])
+        && d.remindersEnabled is bool
+        && d.reminderTime is string && d.reminderTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && optString(d, 'email', 320) && optString(d, 'displayName', 100) && optString(d, 'photoUrl', 2048)
+        && optTimestamp(d, 'createdAt');
+    }
+
+    function validPlant(d) {
+      return d.keys().hasAll(['name', 'acquiredAt', 'wateringIntervalDays', 'light'])
+        && d.keys().hasOnly(['name', 'species', 'location', 'photoUrl', 'acquiredAt', 'wateringIntervalDays',
+            'fertilizingIntervalDays', 'light', 'temperatureMin', 'temperatureMax', 'notes', 'createdAt', 'updatedAt'])
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 100
+        && d.acquiredAt is timestamp
+        && d.wateringIntervalDays is int && d.wateringIntervalDays >= 1 && d.wateringIntervalDays <= 90
+        && (d.get('fertilizingIntervalDays', null) == null
+            || (d.fertilizingIntervalDays is int && d.fertilizingIntervalDays >= 1 && d.fertilizingIntervalDays <= 365))
+        && d.light in ['shade', 'diffused', 'direct']
+        && d.get('temperatureMin', 18) is int && d.get('temperatureMax', 26) is int
+        && d.get('temperatureMin', 18) <= d.get('temperatureMax', 26)
+        && optString(d, 'species', 100) && optString(d, 'location', 50)
+        && optString(d, 'notes', 2000) && optString(d, 'photoUrl', 2048)
+        && optTimestamp(d, 'createdAt') && optTimestamp(d, 'updatedAt');
+    }
+
+    function validEntry(d) {
+      return d.keys().hasAll(['plantId', 'type', 'performedAt'])
+        && d.keys().hasOnly(['plantId', 'type', 'performedAt', 'notes', 'photoUrl', 'createdAt'])
+        && d.plantId is string
+        && d.type in ['watering', 'fertilizing', 'pruning', 'repotting', 'spraying', 'other']
+        // Процедура не може бути виконана в майбутньому (з запасом на часові пояси).
+        && d.performedAt is timestamp && d.performedAt < request.time + duration.value(1, 'd')
+        && optString(d, 'notes', 2000) && optString(d, 'photoUrl', 2048)
+        && optTimestamp(d, 'createdAt');
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validProfile(request.resource.data);
+      allow delete: if false;
+
+      match /plants/{plantId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validPlant(request.resource.data);
+      }
+
+      match /care_entries/{entryId} {
+        allow read, delete: if isOwner(uid);
+        // Запис можна додати лише до існуючої рослини цього користувача
+        // (existsAfter враховує рослину, створену в тому ж пакеті).
+        allow create, update: if isOwner(uid) && validEntry(request.resource.data)
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/plants/$(request.resource.data.plantId));
+      }
+    }
+  }
+}

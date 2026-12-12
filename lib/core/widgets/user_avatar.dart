@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
@@ -33,7 +34,7 @@ class UserAvatar extends StatelessWidget {
     final avatar = CircleAvatar(
       radius: size / 2,
       backgroundColor: hasPhoto ? AppColors.primaryContainer : AppColors.primary,
-      foregroundImage: hasPhoto ? NetworkImage(photoUrl!) : null,
+      foregroundImage: hasPhoto ? CachedNetworkImageProvider(photoUrl!) : null,
       // Якщо фото не завантажилось – лишаються ініціали.
       onForegroundImageError: hasPhoto ? (_, _) {} : null,
       child: Text(

@@ -104,24 +104,24 @@ class _JournalScreenState extends State<JournalScreen> {
   }
 
   List<Widget> _daySlivers(BuildContext context, JournalState state, JournalDay day) => [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Text(
-              DateFormatUa.dayHeader(day.day, state.today).toUpperCase(),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.muted),
-            ),
-          ),
+    SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+        child: Text(
+          DateFormatUa.dayHeader(day.day, state.today).toUpperCase(),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.muted),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverList.separated(
-            itemCount: day.entries.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, i) => _dismissible(context, state, day.entries[i]),
-          ),
-        ),
-      ];
+      ),
+    ),
+    SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      sliver: SliverList.separated(
+        itemCount: day.entries.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (context, i) => _dismissible(context, state, day.entries[i]),
+      ),
+    ),
+  ];
 
   Widget _dismissible(BuildContext context, JournalState state, CareEntry entry) {
     final plant = state.plantsById[entry.plantId];
@@ -255,9 +255,11 @@ class _DropdownChip extends StatelessWidget {
           Icon(icon, size: 18, color: AppColors.muted),
           const SizedBox(width: 8),
           Flexible(
-            child: Text(label,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            ),
           ),
           const Icon(Icons.arrow_drop_down, color: AppColors.muted),
         ],
@@ -280,8 +282,10 @@ class _EmptyJournal extends StatelessWidget {
         children: [
           Icon(filtered ? Icons.search_off : Icons.article_outlined, size: 56, color: AppColors.primary),
           const SizedBox(height: 12),
-          Text(filtered ? 'Записів не знайдено' : 'Журнал порожній',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+          Text(
+            filtered ? 'Записів не знайдено' : 'Журнал порожній',
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 4),
           Text(
             filtered ? 'Змініть фільтри або скиньте їх' : 'Відмічайте процедури догляду кнопкою «Новий запис»',

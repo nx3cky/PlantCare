@@ -16,19 +16,17 @@ class JournalBloc extends Bloc<JournalEvent, JournalState> {
   final DateTime Function() _now;
 
   JournalBloc({required this._garden, DateTime Function()? now})
-      : _now = now ?? DateTime.now,
-        super(JournalState(status: JournalStatus.loading, today: (now ?? DateTime.now)())) {
+    : _now = now ?? DateTime.now,
+      super(JournalState(status: JournalStatus.loading, today: (now ?? DateTime.now)())) {
     on<JournalSubscriptionRequested>(_onSubscriptionRequested);
     on<JournalTypeFilterChanged>((e, emit) => emit(state.copyWith(type: () => e.type)));
     on<JournalPlantFilterChanged>((e, emit) => emit(state.copyWith(plantId: () => e.plantId)));
     on<JournalMonthFilterChanged>((e, emit) => emit(state.copyWith(month: () => e.month)));
     on<JournalQueryChanged>((e, emit) => emit(state.copyWith(query: e.query)));
-    on<JournalFiltersReset>((e, emit) => emit(JournalState(
-          status: state.status,
-          entries: state.entries,
-          plants: state.plants,
-          today: state.today,
-        )));
+    on<JournalFiltersReset>(
+      (e, emit) =>
+          emit(JournalState(status: state.status, entries: state.entries, plants: state.plants, today: state.today)),
+    );
     on<JournalEntrySaved>(_onEntrySaved);
     on<JournalEntryDeleted>(_onEntryDeleted);
   }

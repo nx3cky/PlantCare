@@ -2,12 +2,16 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../core/data/demo/demo_garden.dart';
+import '../core/data/repositories/file_storage_repository.dart';
 import '../core/data/repositories/garden_repository.dart';
 import '../core/data/repositories/settings_repository.dart';
+import '../core/data/repositories/user_profile_repository.dart';
 import '../core/services/analytics_service.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/app_snack_bar.dart';
 import '../features/auth/bloc/auth_bloc.dart';
+import '../features/auth/data/app_user.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/journal/bloc/journal_bloc.dart';
 import '../features/plants/bloc/plants_bloc.dart';
@@ -22,12 +26,16 @@ class PlantCareApp extends StatelessWidget {
   final AuthRepository authRepository;
   final GardenRepository gardenRepository;
   final SettingsRepository settingsRepository;
+  final UserProfileRepository profileRepository;
+  final FileStorageRepository fileStorage;
 
   const PlantCareApp({
     super.key,
     required this.authRepository,
     required this.gardenRepository,
     required this.settingsRepository,
+    required this.profileRepository,
+    required this.fileStorage,
   });
 
   @override
@@ -37,6 +45,8 @@ class PlantCareApp extends StatelessWidget {
         RepositoryProvider<AuthRepository>.value(value: authRepository),
         RepositoryProvider<GardenRepository>.value(value: gardenRepository),
         RepositoryProvider<SettingsRepository>.value(value: settingsRepository),
+        RepositoryProvider<UserProfileRepository>.value(value: profileRepository),
+        RepositoryProvider<FileStorageRepository>.value(value: fileStorage),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -48,6 +58,8 @@ class PlantCareApp extends StatelessWidget {
             create: (context) => ProfileBloc(
               auth: context.read<AuthRepository>(),
               settings: context.read<SettingsRepository>(),
+              profiles: context.read<UserProfileRepository>(),
+              storage: context.read<FileStorageRepository>(),
             )..add(const ProfileSubscriptionRequested()),
           ),
           BlocProvider(
@@ -78,12 +90,26 @@ class _AppView extends StatefulWidget {
 class _AppViewState extends State<_AppView> {
   final _navigatorKey = GlobalKey<NavigatorState>();
 
-  /// Вхід або вихід: завантажити дані цього користувача, закрити екрани,
-  /// відкриті поверх (реєстрація, деталі рослини), і повернутися на «Головну».
+  /// Вхід або вихід: підписатися на дані цього користувача у Firestore,
+  /// закрити екрани, відкриті поверх (реєстрація, деталі рослини), і
+  /// повернутися на «Головну».
   void _onUserChanged(BuildContext context, AuthState state) {
-    context.read<GardenRepository>().open(state.user?.uid);
+    final garden = context.read<GardenRepository>()..open(state.user?.uid);
     context.read<NavigationCubit>().select(AppTab.home);
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    if (state.user case final user?) _initProfile(context.read<UserProfileRepository>(), garden, user);
+  }
+
+  /// ФВ-1: під час першого входу створюється документ users/{uid}, а колекції
+  /// рослин і журналу заповнюються демонстраційними даними.
+  Future<void> _initProfile(UserProfileRepository profiles, GardenRepository garden, AppUser user) async {
+    try {
+      if (await profiles.ensureProfile(user)) {
+        await garden.seed(user.uid, DemoGarden.build(user.uid, DateTime.now()));
+      }
+    } on Object catch (e) {
+      debugPrint('Profile init failed: $e');
+    }
   }
 
   @override

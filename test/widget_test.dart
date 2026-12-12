@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:plant_care/app/app.dart';
-import 'package:plant_care/core/data/repositories/local_garden_repository.dart';
 import 'package:plant_care/core/data/repositories/settings_repository.dart';
 import 'package:plant_care/core/utils/validators.dart';
 import 'package:plant_care/features/auth/data/app_user.dart';
@@ -15,7 +14,8 @@ import 'package:plant_care/features/auth/register_screen.dart';
 import 'helpers.dart';
 
 // Тести не звертаються до Firebase: замість FirebaseAuthRepository –
-// FakeAuthRepository, а SharedPreferences працює з даними в пам'яті.
+// FakeAuthRepository, замість Firestore і Supabase – репозиторії в пам'яті,
+// а SharedPreferences працює з даними в пам'яті.
 Widget _screen(Widget home, [AuthRepository? auth]) => RepositoryProvider<AuthRepository>.value(
       value: auth ?? FakeAuthRepository(),
       child: MaterialApp(home: home),
@@ -81,8 +81,10 @@ void main() {
 
     await tester.pumpWidget(PlantCareApp(
       authRepository: FakeAuthRepository(user),
-      gardenRepository: LocalGardenRepository(prefs),
+      gardenRepository: InMemoryGardenRepository(),
       settingsRepository: SettingsRepository(prefs),
+      profileRepository: FakeUserProfileRepository(),
+      fileStorage: FakeFileStorage(),
     ));
     await tester.pumpAndSettle();
 

@@ -38,13 +38,6 @@ final class PlantsViewModeToggled extends PlantsEvent {
   const PlantsViewModeToggled();
 }
 
-/// Створення (порожній id) або редагування рослини.
-final class PlantSaved extends PlantsEvent {
-  final Plant plant;
-
-  const PlantSaved(this.plant);
-}
-
 /// Видалення рослини разом з її журналом.
 final class PlantDeleted extends PlantsEvent {
   final String plantId;

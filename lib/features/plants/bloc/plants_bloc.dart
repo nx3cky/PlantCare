@@ -12,7 +12,8 @@ part 'plants_event.dart';
 part 'plants_state.dart';
 
 /// Каталог рослин (ФВ-7, ФВ-9): завантаження списку, пошук, фільтри,
-/// сортування, створення, редагування й видалення, «нещодавно переглянуті».
+/// сортування, видалення, «нещодавно переглянуті». Створення й редагування
+/// рослини – у PlantFormBloc (ЛР6).
 /// Розклад догляду рахується з журналу, тому BLoC отримує і записи.
 class PlantsBloc extends Bloc<PlantsEvent, PlantsState> {
   static const maxRecent = 5;
@@ -34,7 +35,6 @@ class PlantsBloc extends Bloc<PlantsEvent, PlantsState> {
     on<PlantsNeedsCareFilterToggled>((e, emit) => emit(state.copyWith(onlyNeedsCare: !state.onlyNeedsCare)));
     on<PlantsSortChanged>(_onSortChanged);
     on<PlantsViewModeToggled>(_onViewModeToggled);
-    on<PlantSaved>(_onPlantSaved);
     on<PlantDeleted>(_onPlantDeleted);
     on<PlantViewed>(_onPlantViewed);
     on<PlantsRecentCleared>(_onRecentCleared);
@@ -65,12 +65,6 @@ class PlantsBloc extends Bloc<PlantsEvent, PlantsState> {
     final asGrid = !state.asGrid;
     emit(state.copyWith(asGrid: asGrid));
     await _settings.save(_settings.load().copyWith(plantsAsGrid: asGrid));
-  }
-
-  /// Створення (новий id) або оновлення існуючої рослини.
-  Future<void> _onPlantSaved(PlantSaved event, Emitter<PlantsState> emit) async {
-    final plant = event.plant.id.isEmpty ? event.plant.withId(_garden.newId()) : event.plant;
-    await _garden.savePlant(plant);
   }
 
   Future<void> _onPlantDeleted(PlantDeleted event, Emitter<PlantsState> emit) async {

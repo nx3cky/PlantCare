@@ -5,6 +5,7 @@ import '../../core/services/crash_reporting.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_format.dart';
 import '../../core/widgets/app_snack_bar.dart';
+import '../../core/data/models/picked_photo.dart';
 import '../../core/widgets/avatar_picker_dialog.dart';
 import '../../core/widgets/settings_tile.dart';
 import '../../core/widgets/user_avatar.dart';
@@ -28,8 +29,12 @@ class ProfileScreen extends StatelessWidget {
 
   Future<void> _changePhoto(BuildContext context, AppUser user) async {
     final bloc = context.read<ProfileBloc>();
-    final url = await AvatarPickerDialog.show(context, currentUrl: user.photoUrl);
-    if (url != null) bloc.add(ProfilePhotoChanged(url));
+    switch (await AvatarPickerDialog.show(context, currentUrl: user.photoUrl)) {
+      case final PickedPhoto photo:
+        bloc.add(ProfilePhotoUploaded(photo));
+      case final String url:
+        bloc.add(ProfilePhotoChanged(url));
+    }
   }
 
   Future<void> _pickReminderTime(BuildContext context, String current) async {

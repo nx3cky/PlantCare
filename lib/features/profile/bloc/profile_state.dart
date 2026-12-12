@@ -22,20 +22,25 @@ final class ProfileNotice extends Equatable {
 
 final class ProfileState extends Equatable {
   final AppUser? user;
+
+  /// Документ профілю у Firestore (null – ще не завантажено).
+  final UserProfile? profile;
   final AppSettings settings;
   final ProfileAction? action;
   final ProfileNotice? notice;
 
-  const ProfileState({this.user, required this.settings, this.action, this.notice});
+  const ProfileState({this.user, this.profile, required this.settings, this.action, this.notice});
 
   ProfileState copyWith({
     AppUser? Function()? user,
+    UserProfile? Function()? profile,
     AppSettings? settings,
     ProfileAction? Function()? action,
     ProfileNotice? notice,
   }) {
     return ProfileState(
       user: user != null ? user() : this.user,
+      profile: profile != null ? profile() : this.profile,
       settings: settings ?? this.settings,
       action: action != null ? action() : this.action,
       notice: notice ?? this.notice,
@@ -43,5 +48,5 @@ final class ProfileState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [user, settings, action, notice];
+  List<Object?> get props => [user, profile, settings, action, notice];
 }

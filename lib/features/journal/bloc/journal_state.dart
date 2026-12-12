@@ -60,9 +60,8 @@ final class JournalState extends Equatable {
   }();
 
   /// Місяці, за які є записи (для фільтра «Жовтень 2026»).
-  late final List<DateTime> months = {
-    for (final e in entries) DateTime(e.performedAt.year, e.performedAt.month),
-  }.toList();
+  late final List<DateTime> months = {for (final e in entries) DateTime(e.performedAt.year, e.performedAt.month)}
+      .toList();
 
   JournalState copyWith({
     JournalStatus? status,
