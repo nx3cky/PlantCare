@@ -33,6 +33,28 @@ android {
         versionName = flutter.versionName
     }
 
+    buildFeatures {
+        resValues = true
+    }
+
+    // Flutter Flavors: дві конфігурації одного застосунку.
+    // dev  – com.example.plant_care.dev, «Plant Care Dev», версія з суфіксом -dev, іконка DEV (src/dev/res);
+    // prod – com.example.plant_care, «Plant Care».
+    // Запуск: flutter run --flavor dev | flutter run --flavor prod
+    flavorDimensions += "environment"
+    productFlavors {
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            resValue("string", "app_name", "Plant Care Dev")
+        }
+        create("prod") {
+            dimension = "environment"
+            resValue("string", "app_name", "Plant Care")
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

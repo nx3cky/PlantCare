@@ -2,10 +2,17 @@
   "flutter": {
     "platforms": {
       "android": {
-        "default": {
-          "projectId": "plantcare-f50f7",
-          "appId": "1:460262904793:android:59a2e7b5da23b0985b7fc8",
-          "fileOutput": "android/app/google-services.json"
+        "buildConfigurations": {
+          "src/dev": {
+            "projectId": "plantcare-f50f7",
+            "appId": "1:460262904793:android:31caab364780d2c55b7fc8",
+            "fileOutput": "android/app/google-services.json"
+          },
+          "src/prod": {
+            "projectId": "plantcare-f50f7",
+            "appId": "1:460262904793:android:59a2e7b5da23b0985b7fc8",
+            "fileOutput": "android/app/google-services.json"
+          }
         }
       },
       "dart": {

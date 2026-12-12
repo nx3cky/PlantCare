@@ -22,6 +22,51 @@
           }
         },
         {
+          "client_id": "460262904793-oha8r7f3sktop5mpccqb1s4cp4jkfol5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.plant_care",
+            "certificate_hash": "c23330067aec6a8388cfa94c5a19e8983bcb6394"
+          }
+        },
+        {
+          "client_id": "460262904793-22tnej36o0ddf8eho8snel23cntirrgn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATACiYVgAFJvworA5R6dQT4owN23x6Ip4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "460262904793-22tnej36o0ddf8eho8snel23cntirrgn.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:460262904793:android:31caab364780d2c55b7fc8",
+        "android_client_info": {
+          "package_name": "com.example.plant_care.dev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "460262904793-vtom2d0o1ashmd3d6eff61rter2dbima.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.plant_care.dev",
+            "certificate_hash": "c23330067aec6a8388cfa94c5a19e8983bcb6394"
+          }
+        },
+        {
           "client_id": "460262904793-22tnej36o0ddf8eho8snel23cntirrgn.apps.googleusercontent.com",
           "client_type": 3
         }

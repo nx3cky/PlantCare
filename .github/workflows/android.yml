@@ -1,0 +1,155 @@
+# CI/CD для Android-застосунку Plant Care.
+#
+#  check      – отримання коду, залежності, flutter analyze, flutter test;
+#  build      – збирання APK з flavor dev (або вибраним вручну), збереження артефакту;
+#  distribute – доставка APK тестувальникам через Firebase App Distribution.
+#
+# Тригери: push у main (автоматично, flavor dev), pull request (лише перевірки
+# й збирання), ручний запуск з вибором flavor (Actions → Run workflow).
+#
+# Секрети репозиторію (Settings → Secrets and variables → Actions):
+#  FIREBASE_SERVICE_ACCOUNT – JSON-ключ сервісного акаунта з роллю
+#                             «Firebase App Distribution Admin»;
+#  ANDROID_DEBUG_KEYSTORE   – (необов'язково) debug.keystore у base64, щоб APK
+#                             з CI мав той самий SHA-1, що зареєстрований у Firebase
+#                             (потрібно для входу через Google).
+name: Android CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: Конфігурація застосунку
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.1
+  # Конфігурація для автоматичних запусків – dev; для ручного – вибрана у формі.
+  FLAVOR: ${{ inputs.flavor || 'dev' }}
+
+jobs:
+  check:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Unit & widget tests
+        run: flutter test --reporter expanded
+
+  build:
+    name: Build APK (${{ inputs.flavor || 'dev' }})
+    needs: check
+    runs-on: ubuntu-latest
+    outputs:
+      apk: ${{ steps.apk.outputs.name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Restore signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        if: env.KEYSTORE != ''
+        run: |
+          mkdir -p ~/.android
+          echo "$KEYSTORE" | base64 --decode > ~/.android/debug.keystore
+
+      - name: Build APK
+        run: >
+          flutter build apk --release
+          --flavor "$FLAVOR"
+          --build-number "${{ github.run_number }}"
+
+      - name: Locate APK
+        id: apk
+        run: |
+          name="plant-care-$FLAVOR-${{ github.run_number }}.apk"
+          cp "build/app/outputs/flutter-apk/app-$FLAVOR-release.apk" "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          ls -lh "$name"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: plant-care-${{ env.FLAVOR }}-apk
+          path: ${{ steps.apk.outputs.name }}
+          retention-days: 14
+
+  distribute:
+    name: Firebase App Distribution
+    needs: build
+    # Лише для main (push або ручний запуск), не для pull request.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.flavor || 'dev' }}
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: plant-care-${{ env.FLAVOR }}-apk
+
+      - name: Write service account key
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "::error::Secret FIREBASE_SERVICE_ACCOUNT is not set"
+            exit 1
+          fi
+          echo "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+
+      - name: Distribute to testers
+        env:
+          APP_ID_DEV: 1:460262904793:android:31caab364780d2c55b7fc8
+          APP_ID_PROD: 1:460262904793:android:59a2e7b5da23b0985b7fc8
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'manual run' }}
+        run: |
+          if [ "$FLAVOR" = "prod" ]; then APP_ID="$APP_ID_PROD"; else APP_ID="$APP_ID_DEV"; fi
+          notes="$FLAVOR build #${{ github.run_number }} (${GITHUB_SHA::7}): ${COMMIT_MESSAGE%%$'\n'*}"
+          npx --yes firebase-tools@latest appdistribution:distribute \
+            "${{ needs.build.outputs.apk }}" \
+            --app "$APP_ID" \
+            --groups "testers" \
+            --release-notes "$notes"

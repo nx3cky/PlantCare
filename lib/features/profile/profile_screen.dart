@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/services/crash_reporting.dart';
+import '../../core/widgets/app_info_tile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_format.dart';
 import '../../core/widgets/app_snack_bar.dart';
@@ -53,9 +54,11 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _sendTestError(BuildContext context) async {
     await CrashReporting.sendTestError();
     if (!context.mounted) return;
-    context.showMessage(CrashReporting.isSupported
-        ? 'Тестову помилку надіслано в Crashlytics'
-        : 'Crashlytics не підтримується у веб-версії');
+    context.showMessage(switch (CrashReporting.isSupported) {
+      false => 'Crashlytics не підтримується у веб-версії',
+      true when !CrashReporting.isSending => 'Середовище dev: помилку виведено в консоль, звіт не надіслано',
+      true => 'Тестову помилку надіслано в Crashlytics',
+    });
   }
 
   Future<void> _logout(BuildContext context) async {
@@ -157,6 +160,9 @@ class ProfileScreen extends StatelessWidget {
                 subtitle: 'Перевірка Firebase Crashlytics',
                 onTap: () => _sendTestError(context),
               ),
+              const SizedBox(height: 20),
+              const _SectionLabel('ПРО ЗАСТОСУНОК'),
+              const AppInfoTile(),
             ],
           ),
         );

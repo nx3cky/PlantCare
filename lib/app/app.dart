@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../core/config/app_config.dart';
 import '../core/data/demo/demo_garden.dart';
 import '../core/data/repositories/file_storage_repository.dart';
 import '../core/data/repositories/garden_repository.dart';
@@ -126,7 +127,7 @@ class _AppViewState extends State<_AppView> {
         ),
       ],
       child: MaterialApp(
-        title: 'Plant Care',
+        title: AppConfig.current.appName,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         navigatorKey: _navigatorKey,
@@ -136,6 +137,15 @@ class _AppViewState extends State<_AppView> {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         initialRoute: AppRoutes.root,
         onGenerateRoute: AppRoutes.onGenerateRoute,
+        // Flavor dev: стрічка «DEV» у правому верхньому куті кожного екрана.
+        builder: AppConfig.current.showEnvironmentBanner
+            ? (context, child) => Banner(
+                  message: 'DEV',
+                  location: BannerLocation.topEnd,
+                  color: const Color(0xFFE65100),
+                  child: child!,
+                )
+            : null,
         navigatorObservers: [
           if (Firebase.apps.isNotEmpty) AnalyticsService.instance.observer,
         ],

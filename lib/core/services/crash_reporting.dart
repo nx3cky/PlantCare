@@ -2,18 +2,23 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
+import '../config/app_config.dart';
+
 /// Підключення Firebase Crashlytics. Плагін підтримує Android, iOS і macOS,
 /// тому у веб-версії звіти не надсилаються, а помилки лише виводяться в консоль.
 abstract final class CrashReporting {
   static bool get isSupported => !kIsWeb;
 
   /// Firebase ініціалізовано (у тестах – ні, тоді звіти лише в консоль).
-  static bool get _enabled => isSupported && Firebase.apps.isNotEmpty;
+  static bool get _enabled =>
+      isSupported && Firebase.apps.isNotEmpty && AppConfig.current.crashReportsEnabled;
 
   static Future<void> init() async {
     if (!isSupported) return;
     final crashlytics = FirebaseCrashlytics.instance;
-    await crashlytics.setCrashlyticsCollectionEnabled(true);
+    // У dev (AppConfig.crashReportsEnabled == false) звіти не надсилаються.
+    await crashlytics.setCrashlyticsCollectionEnabled(AppConfig.current.crashReportsEnabled);
+    if (!AppConfig.current.crashReportsEnabled) return;
 
     // Помилки, перехоплені фреймворком Flutter (build, layout, paint).
     FlutterError.onError = crashlytics.recordFlutterFatalError;
@@ -39,6 +44,9 @@ abstract final class CrashReporting {
     }
     await FirebaseCrashlytics.instance.recordError(error, stack, reason: reason, fatal: false);
   }
+
+  /// Чи надсилаються звіти в поточному середовищі.
+  static bool get isSending => _enabled;
 
   /// Тестова помилка для перевірки інтеграції (кнопка на екрані «Профіль»).
   static Future<void> sendTestError() async {
