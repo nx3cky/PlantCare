@@ -93,10 +93,16 @@ jobs:
         if: env.KEYSTORE != ''
         run: |
           mkdir -p ~/.android
+          ks=~/.android/debug.keystore
           # Значення, скопійоване з Windows, може містити \r\n і пробіли.
-          printf '%s' "$KEYSTORE" | tr -d '\r\n\t ' | base64 --decode > ~/.android/debug.keystore
-          # SHA-1 сертифіката (публічне значення) – має збігатися з указаним у Firebase.
-          keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep SHA1
+          if printf '%s' "$KEYSTORE" | tr -d '\r\n\t ' | base64 --decode > "$ks" 2>/dev/null \
+             && keytool -list -keystore "$ks" -storepass android > /dev/null 2>&1; then
+            # SHA-1 сертифіката (публічне значення) – має збігатися з указаним у Firebase.
+            keytool -list -v -keystore "$ks" -storepass android | grep SHA1
+          else
+            rm -f "$ks"
+            echo "::warning::ANDROID_DEBUG_KEYSTORE is not a valid base64 keystore, signing with a new debug key (Google sign-in will not work in this build)"
+          fi
 
       - name: Build APK
         run: >
